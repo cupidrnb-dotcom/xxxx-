@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XXXX. — Pre-Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Palet senja kota: dasar beton malam, satu aksen oranye senja, teks pasir hangat.
+   Gelap sebagai default karena konsepnya jam senja, bukan default AI. */
+:root{
+  --night:#120e17; --dusk:#2a1c2b; --mauve:#7a4560; --sun:#ff7a3d; --sun-ink:#1a0f08;
+  --sand:#f3e6d8; --sand-dim:#c9b8a6; --err:#ffb4a1;
+  --glass:rgba(32,22,34,.48); --line:rgba(243,230,216,.16);
+  --r-s:4px; --r-m:10px;
+  color-scheme:dark; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--night);color:var(--sand);font:400 16px/1.6 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+h1,h2,.brand{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em;line-height:.95}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+
+/* Latar: Vanta (langit senja) + siluet kota 3 lapis untuk parallax */
+#sky{position:fixed;inset:0;z-index:-3;background:linear-gradient(var(--night),var(--dusk) 60%,var(--mauve))}
+.city{position:fixed;left:-5%;width:110%;bottom:0;z-index:-2;pointer-events:none;will-change:transform}
+.city svg{width:100%;height:auto;display:block}
+.c1{opacity:.45}.c2{opacity:.7}.c3{opacity:1}
+/* Grain: memberi tekstur kertas poster jalanan pada permukaan yang datar */
+.grain{position:fixed;inset:-50%;z-index:50;pointer-events:none;opacity:.09;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+
+/* Glass hanya di 2 permukaan: panel utama dan sidebar (R-10) */
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--line)}
+
+/* Intro brand */
+#intro{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--night);transition:opacity .7s,visibility .7s}
+#intro.out{opacity:0;visibility:hidden}
+#intro .brand{font-size:clamp(4rem,22vw,16rem);display:flex}
+#intro .brand span{display:inline-block;transform:translateY(110%);animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards}
+#intro .brand span:last-child{color:var(--sun)}
+@keyframes rise{to{transform:none}}
+#intro .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));right:24px}
+
+.wrap{width:min(1080px,92vw);margin:0 auto}
+.btn{font:800 .95rem Manrope,sans-serif;cursor:pointer;border:0;border-radius:var(--r-s);padding:.85rem 1.4rem;background:var(--sun);color:var(--sun-ink);transition:transform .15s,background .15s}
+.btn:hover{background:#ff925e}.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.ghost{background:transparent;color:var(--sand);border:1px solid var(--line)}
+.ghost:hover{background:rgba(243,230,216,.08)}
+
+/* Auth */
+#auth{min-height:100vh;display:grid;place-items:center;padding:24px}
+.panel{border-radius:var(--r-m);padding:clamp(24px,4vw,40px);width:min(440px,100%)}
+.tabs{display:flex;gap:4px;margin:20px 0}
+.tabs button{flex:1;padding:.6rem;background:none;border:0;border-bottom:2px solid var(--line);color:var(--sand-dim);font:600 1rem Manrope;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--sand);border-color:var(--sun)}
+label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+label small{font-weight:400;color:var(--sand-dim)}
+input,textarea{width:100%;font:inherit;color:var(--sand);background:rgba(18,14,23,.6);border:1px solid var(--line);border-radius:var(--r-s);padding:.75rem .9rem}
+input:hover,textarea:hover{border-color:rgba(243,230,216,.35)}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--err)}
+.msg{min-height:1.4em;font-size:.85rem;color:var(--err);margin-top:4px}
+.note{font-size:.8rem;color:var(--sand-dim);margin-top:16px}
+
+/* App */
+#app header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 4vw;background:rgba(18,14,23,.82)}
+#app header .brand{font-size:1.8rem}#app header .brand b{color:var(--sun);font-weight:400}
+.chap{min-height:90vh;padding:12vh 0;display:flex;flex-direction:column;justify-content:center}
+.kicker{font-weight:800;color:var(--sun);margin-bottom:12px}
+#ch1 h1{font-size:clamp(3.2rem,11vw,9rem);max-width:10ch}
+#ch1 p{max-width:42ch;margin-top:20px;color:var(--sand-dim);font-size:1.1rem}
+h2{font-size:clamp(2.4rem,6vw,4.5rem);margin-bottom:24px}
+#ch2 .panel{width:min(620px,100%)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+.list{display:grid;gap:12px}
+.order{background:rgba(18,14,23,.7);border-left:3px solid var(--sun);border-radius:var(--r-s);padding:16px 18px}
+.order h3{font-size:1.05rem}.order p{color:var(--sand-dim);font-size:.92rem}
+.order a{color:var(--sun)}
+.empty{color:var(--sand-dim);border:1px dashed var(--line);border-radius:var(--r-s);padding:24px}
+
+/* Sidebar cerita: kanan tengah, bisa mengecil/membesar */
+#story{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);z-index:20;border-radius:var(--r-m);padding:14px;display:flex;gap:12px;transition:width .3s}
+#story .track{width:3px;background:var(--line);border-radius:2px;position:relative}
+#story .fill{position:absolute;inset:0 0 auto;height:0;background:var(--sun);border-radius:2px}
+#story ol{list-style:none;padding:0;display:grid;gap:14px}
+#story a{display:flex;gap:10px;align-items:center;color:var(--sand-dim);text-decoration:none;font-size:.9rem;white-space:nowrap}
+#story a .n{font-family:Anton,sans-serif;font-size:1.1rem}
+#story a.on{color:var(--sand)}#story a.on .n{color:var(--sun)}
+#story .toggle{align-self:flex-start;background:none;border:0;color:var(--sand);cursor:pointer;font-size:1.1rem;width:28px;height:28px;border-radius:var(--r-s)}
+#story .toggle:hover{background:rgba(243,230,216,.1)}
+#story.mini .t{display:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}#intro .brand span{transform:none}}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<div class="city c1" data-depth=".08" aria-hidden="true"><svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path fill="#4a2c44" d="M0 320V180h60v-40h50v60h40V90h70v110h30v-60h60v-50h40v80h50V70h80v130h40v-90h60v60h50V40h70v160h40v-70h60v90h50V110h70v90h40v-50h60v-60h80v110h60V150h50v170z"/></svg></div>
+<div class="city c2" data-depth=".16" aria-hidden="true"><svg viewBox="0 0 1440 260" preserveAspectRatio="none"><path fill="#2a1c2b" d="M0 260V150h90V90h60v60h50V60h90v200h20V120h70V80h40v-30h30v210h40V130h90v130h30V100h60v-40h70v200h40V140h80v120h30V70h90v190h40V160h70v100h70V120h80v140z"/></svg></div>
+<div class="city c3" data-depth=".26" aria-hidden="true"><svg viewBox="0 0 1440 180" preserveAspectRatio="none"><path fill="#120e17" d="M0 180V120h140V80h80v100h60V100h120v80h50V60h100v120h80V110h140v70h40V90h120v90h70V70h90v110h60V120h130v60h70V100h90v80z"/></svg></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div id="intro" role="presentation">
+  <div class="brand" aria-label="XXXX."><span>X</span><span style="animation-delay:.08s">X</span><span style="animation-delay:.16s">X</span><span style="animation-delay:.24s">X</span><span style="animation-delay:.32s">.</span></div>
+  <button class="btn ghost skip" id="skip">Lewati</button>
+</div>
+
+<main id="auth" hidden>
+  <section class="panel glass" aria-labelledby="auth-h">
+    <h1 class="brand" id="auth-h" style="font-size:3rem">XXXX<span style="color:var(--sun)">.</span></h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-mode="in">Masuk</button>
+      <button role="tab" aria-selected="false" data-mode="up">Buat akun</button>
+    </div>
+    <form id="authForm" novalidate>
+      <label for="u">Username</label>
+      <input id="u" autocomplete="username" required minlength="3">
+      <label for="p">Password <small>(min. 6 karakter)</small></label>
+      <input id="p" type="password" autocomplete="current-password" required minlength="6">
+      <p class="msg" id="authMsg" role="alert"></p>
+      <button class="btn" style="width:100%;margin-top:8px" id="authBtn">Masuk</button>
+    </form>
+    <p class="note">Akun dan pesanan disimpan di browser ini saja. Belum terhubung ke server.</p>
+  </section>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <span class="brand">XXXX<b>.</b></span>
+    <div style="display:flex;gap:12px;align-items:center"><span id="who" style="color:var(--sand-dim)"></span><button class="btn ghost" id="logout">Keluar</button></div>
+  </header>
+  <main class="wrap">
+    <section class="chap" id="ch1">
+      <p class="kicker">01 — Pembuka</p>
+      <h1>Dijahit saat lampu kota menyala.</h1>
+      <p>Pre-order dibuka. Isi data pengirimanmu, dan pesananmu masuk antrean produksi.</p>
+      <a href="#ch2" class="btn" style="align-self:flex-start;margin-top:28px;text-decoration:none">Isi form PO</a>
+    </section>
+    <section class="chap" id="ch2">
+      <p class="kicker">02 — Form PO</p>
+      <h2>Data pengiriman</h2>
+      <form id="po" class="panel glass" novalidate>
+        <div class="row">
+          <div><label for="nama">Nama pelanggan</label><input id="nama" required minlength="2" autocomplete="name"><p class="msg"></p></div>
+          <div><label for="hp">No HP <small>(08… / +62…)</small></label><input id="hp" type="tel" inputmode="tel" required autocomplete="tel"><p class="msg"></p></div>
+        </div>
+        <label for="alamat">Alamat lengkap</label><textarea id="alamat" rows="3" required minlength="10" autocomplete="street-address"></textarea><p class="msg"></p>
+        <label for="maps">Link Google Maps</label><input id="maps" type="url" required placeholder="https://maps.app.goo.gl/…"><p class="msg"></p>
+        <button class="btn" style="margin-top:8px">Kirim PO</button>
+        <p class="msg" id="poOk" role="status" style="color:var(--sun)"></p>
+      </form>
+    </section>
+    <section class="chap" id="ch3">
+      <p class="kicker">03 — Pesananmu</p>
+      <h2>Daftar PO</h2>
+      <div class="list" id="list" aria-live="polite"></div>
+    </section>
+  </main>
+  <nav id="story" class="glass" aria-label="Alur cerita">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <ol>
+      <li><a href="#ch1"><span class="n">01</span><span class="t">Pembuka</span></a></li>
+      <li><a href="#ch2"><span class="n">02</span><span class="t">Form PO</span></a></li>
+      <li><a href="#ch3"><span class="n">03</span><span class="t">Pesananmu</span></a></li>
+    </ol>
+    <button class="toggle" id="tog" aria-expanded="true" aria-label="Kecilkan sidebar">‹</button>
+  </nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.fog.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+// Vanta: kabut senja di langit; dimatikan bila pengguna minta gerak minimal
+if(!RM&&window.VANTA){try{VANTA.FOG({el:'#sky',highlightColor:0xff7a3d,midtoneColor:0x7a4560,lowlightColor:0x2a1c2b,baseColor:0x120e17,blurFactor:.6,speed:.8,zoom:.9})}catch(e){}}
+
+// Parallax: lapisan kota bergerak beda kecepatan saat scroll dan gerak mouse
+const layers=[...document.querySelectorAll('.city')];let mx=0;
+function para(){const y=scrollY;layers.forEach(l=>{const d=+l.dataset.depth;l.style.transform=`translate(${mx*d*40}px,${y*d*.5}px)`})}
+if(!RM){addEventListener('scroll',para,{passive:true});addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;para()})}
+
+// Intro brand → login / app
+function endIntro(){$('#intro').classList.add('out');route()}
+$('#skip').onclick=endIntro;setTimeout(endIntro,RM?300:2200);
+
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return btoa(s)}}
+function route(){const u=sessionStorage.getItem('xxxx-user');$('#auth').hidden=!!u;$('#app').hidden=!u;if(u){$('#who').textContent=u;render();progress()}}
+
+let mode='in';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$('#authBtn').textContent=mode==='in'?'Masuk':'Buat akun';$('#authMsg').textContent='';$('#p').autocomplete=mode==='in'?'current-password':'new-password'});
+$('#authForm').onsubmit=async e=>{e.preventDefault();const u=$('#u').value.trim().toLowerCase(),p=$('#p').value,m=$('#authMsg');
+  if(u.length<3)return m.textContent='Username minimal 3 karakter.';if(p.length<6)return m.textContent='Password minimal 6 karakter.';
+  const users=store.get('xxxx-users',{}),h=await hash(p);
+  if(mode==='up'){if(users[u])return m.textContent='Username sudah dipakai.';users[u]=h;store.set('xxxx-users',users)}
+  else if(users[u]!==h)return m.textContent='Username atau password salah.';
+  sessionStorage.setItem('xxxx-user',u);e.target.reset();route()};
+$('#logout').onclick=()=>{sessionStorage.removeItem('xxxx-user');route()};
+
+// Form PO: semua kolom wajib, HP Indonesia, link harus Google Maps
+const rules={nama:v=>v.length>=2||'Isi nama pelanggan.',hp:v=>/^(\+62|62|0)8\d{7,11}$/.test(v.replace(/[\s-]/g,''))||'Nomor HP tidak valid. Contoh: 081234567890.',
+  alamat:v=>v.length>=10||'Tulis alamat lengkap, minimal 10 karakter.',maps:v=>/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(v)||'Tempel link dari Google Maps (Bagikan → Salin link).'};
+function check(id){const el=$('#'+id),r=rules[id](el.value.trim()),ok=r===true;el.setAttribute('aria-invalid',!ok);el.nextElementSibling.textContent=ok?'':r;return ok}
+Object.keys(rules).forEach(id=>$('#'+id).addEventListener('blur',()=>check(id)));
+$('#po').onsubmit=e=>{e.preventDefault();const ok=Object.keys(rules).map(check).every(Boolean);
+  if(!ok){$('[aria-invalid=true]').focus();return}
+  const key='xxxx-po-'+sessionStorage.getItem('xxxx-user'),all=store.get(key,[]);
+  all.unshift({nama:$('#nama').value.trim(),hp:$('#hp').value.trim(),alamat:$('#alamat').value.trim(),maps:$('#maps').value.trim(),t:Date.now()});
+  store.set(key,all);e.target.reset();$('#poOk').textContent='PO tersimpan. Lihat di bab 03.';render()};
+function render(){const all=store.get('xxxx-po-'+sessionStorage.getItem('xxxx-user'),[]),L=$('#list');L.innerHTML='';
+  if(!all.length){L.innerHTML='<p class="empty">Belum ada PO. Isi form di bab 02 untuk membuat yang pertama.</p>';return}
+  all.forEach(o=>{const d=document.createElement('article');d.className='order';
+    d.innerHTML='<h3></h3><p class="a"></p><p><span class="h"></span> · <a target="_blank" rel="noopener">Buka di Maps</a></p>';
+    d.querySelector('h3').textContent=o.nama;d.querySelector('.a').textContent=o.alamat;
+    d.querySelector('.h').textContent=o.hp+' · '+new Date(o.t).toLocaleString('id-ID');d.querySelector('a').href=o.maps;L.append(d)})}
+
+// Sidebar: progres scroll + bab aktif, bisa diciutkan
+const links=[...document.querySelectorAll('#story a')];
+function progress(){const max=document.documentElement.scrollHeight-innerHeight;$('#fill').style.height=(max>0?scrollY/max*100:0)+'%';
+  let cur=0;links.forEach((a,i)=>{if($(a.getAttribute('href')).getBoundingClientRect().top<innerHeight*.5)cur=i});links.forEach((a,i)=>{a.classList.toggle('on',i===cur);a.toggleAttribute('aria-current',i===cur)})}
+addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress);
+$('#tog').onclick=()=>{const s=$('#story'),mini=s.classList.toggle('mini');$('#tog').textContent=mini?'›':'‹';$('#tog').setAttribute('aria-expanded',!mini);$('#tog').setAttribute('aria-label',mini?'Besarkan sidebar':'Kecilkan sidebar')};
+</script>
+</body>
+</html>
